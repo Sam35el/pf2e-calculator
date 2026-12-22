@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Конструктор персонажа — Pathfinder 2e Remaster</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- ================= Верхняя панель ================= -->
+  <header class="topbar">
+    <button class="icon-btn" id="menu-btn" aria-label="Меню приложения" aria-haspopup="true" aria-expanded="false">☰</button>
+    <div class="topbar-mid">
+      <span class="app-title">Конструктор персонажа</span>
+      <span class="char-summary" id="char-summary">—</span>
+    </div>
+    <div class="topbar-actions">
+      <button class="btn btn-primary btn-sm" id="save-btn">Сохранить</button>
+    </div>
+  </header>
+
+  <!-- ================= Меню приложения ================= -->
+  <div class="menu" id="app-menu" hidden role="menu">
+    <button data-action="new" role="menuitem">Новый персонаж</button>
+    <button data-action="save" role="menuitem">Сохранить…</button>
+    <button data-action="wizard" role="menuitem">Мастер создания</button>
+    <button data-action="characters" role="menuitem">Мои персонажи</button>
+    <hr>
+    <button data-action="export" role="menuitem">Экспорт…</button>
+    <button data-action="print" role="menuitem">Печать листа</button>
+    <button data-action="print-section" role="menuitem">Печать раздела</button>
+    <hr>
+    <button data-action="about-app" role="menuitem">О приложении</button>
+  </div>
+
+  <!-- ================= Навигация по разделам ================= -->
+  <nav class="tabs" id="tabs" role="tablist" aria-label="Разделы листа персонажа">
+    <button class="tab" data-tab="build"   role="tab" aria-selected="true">Build</button>
+    <button class="tab" data-tab="about"   role="tab" aria-selected="false">About</button>
+    <button class="tab" data-tab="defense" role="tab" aria-selected="false">Defense</button>
+    <button class="tab" data-tab="offense" role="tab" aria-selected="false">Offense</button>
+    <button class="tab" data-tab="gear"    role="tab" aria-selected="false">Gear</button>
+    <button class="tab" data-tab="skills"  role="tab" aria-selected="false">Skills</button>
+    <button class="tab" data-tab="spells"  role="tab" aria-selected="false">Spells</button>
+    <button class="tab" data-tab="pets"    role="tab" aria-selected="false">Pets</button>
+    <button class="tab" data-tab="feats"   role="tab" aria-selected="false">Feats</button>
+  </nav>
+
+  <!-- ================= Разделы ================= -->
+  <main id="views">
+    <section class="view is-active" data-tab="build" role="tabpanel" aria-label="Build">
+      <div class="panel">
+        <h2>Основа персонажа</h2>
+        <div class="grid-2">
+          <label class="field field-wide"><span>Имя персонажа</span><input type="text" id="build-name" maxlength="60" placeholder="Например: Валерос"></label>
+          <label class="field"><span>Уровень</span><input type="number" id="build-level" min="1" max="20" step="1" value="1"></label>
+          <label class="field"><span>Класс</span><select id="build-cls"></select></label>
+          <label class="field"><span>Народ</span><select id="build-anc"></select></label>
+          <label class="field"><span>Происхождение</span><select id="build-bg"></select></label>
+          <label class="field field-wide"><span>Родословная (наследие)</span><select id="build-heritage"></select></label>
+        </div>
+        <div id="ancestry-desc" class="hint" style="white-space:pre-line;"></div>
+        <div id="heritage-desc" class="hint"></div>
+        <label class="checkbox-label" id="alt-ancestry-row"><input type="checkbox" id="alt-ancestry"> Альтернативные повышения народа (2 универсальных вместо перечисленных)</label>
+        <label class="checkbox-label" id="versatile-heritage-row"><input type="checkbox" id="versatile-heritage"> Универсальная родословная (человек) → +1 общая черта</label>
+      </div>
+
+      <div class="panel">
+        <h2>Характеристики и повышения</h2>
+        <div id="class-key-ability" class="choice-list" style="display:none;"></div>
+        <div id="bg-boost-choice"></div>
+        <div id="boost-info" class="free-boosts-info"></div>
+        <div id="ability-scores" class="ability-scores"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Модификаторы и штрафы</h2>
+        <div id="modifiers-list"></div>
+      </div>
+
+      <div class="panel" id="choice-section">
+        <h2>Выборы класса</h2>
+        <div id="choice-list"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Черты</h2>
+        <div id="feat-slots" class="slots-info hint"></div>
+        <div id="feat-tabs" class="sub-tabs" role="tablist" aria-label="Категории черт"></div>
+        <div id="feat-list" class="choice-list"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Заклинания и фокусы</h2>
+        <div id="spell-slots" class="slots-info hint"></div>
+        <div id="spell-list" class="choice-list"></div>
+      </div>
+
+      <div class="panel">
+        <h2>Навыки</h2>
+        <div id="skill-info" class="slots-info hint"></div>
+        <div id="skill-list" class="choice-list"></div>
+      </div>
+    </section>
+
+    <section class="view" data-tab="about" role="tabpanel" aria-label="About">
+      <div class="panel">
+        <h2>О персонаже</h2>
+        <div id="about-summary"></div>
+        <div class="card-actions">
+          <button class="btn" data-goto="build">Редактировать основу</button>
+          <button class="btn" data-goto="skills">Настроить навыки</button>
+          <button class="btn" data-goto="feats">Настроить черты</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Характеристики</h3>
+        <div id="about-stats" class="stat-grid"></div>
+      </div>
+      <div class="panel">
+        <h3>Заметки персонажа</h3>
+        <label class="field"><span>Свободные заметки</span><textarea id="about-notes" placeholder="Предыстория, цели, заметки…"></textarea></label>
+        <div class="hint" id="about-notes-status"></div>
+      </div>
+    </section>
+
+    <section class="view" data-tab="defense" role="tabpanel" aria-label="Defense">
+      <div class="panel">
+        <h2>Защита</h2>
+        <div id="defense-stats" class="stat-grid"></div>
+      </div>
+      <div class="panel">
+        <h3>Спасброски</h3>
+        <div id="defense-saves"></div>
+      </div>
+      <div class="panel">
+        <div class="row-between">
+          <h3>Состояния и баффы</h3>
+          <div class="card-actions" style="margin:0;">
+            <button class="btn btn-sm" id="add-condition">Add Condition</button>
+            <button class="btn btn-sm" id="add-buff">Add Custom Buff</button>
+          </div>
+        </div>
+        <div id="conditions-list"></div>
+        <div id="buffs-list"></div>
+      </div>
+      <div class="panel">
+        <h3>Броня</h3>
+        <div id="defense-armor"></div>
+      </div>
+      <div class="panel">
+        <h3>Щит</h3>
+        <div id="defense-shield"></div>
+      </div>
+    </section>
+
+    <section class="view" data-tab="offense" role="tabpanel" aria-label="Offense">
+      <div class="panel">
+        <h2>Восприятие</h2>
+        <div id="offense-perception" class="stat-grid"></div>
+      </div>
+      <div class="panel">
+        <div class="row-between">
+          <h3>Оружие</h3>
+          <div class="card-actions" style="margin:0;">
+            <button class="btn btn-sm btn-primary" id="add-weapon">Add Weapon</button>
+            <button class="btn btn-sm" id="view-actions">View Actions</button>
+          </div>
+        </div>
+        <div id="weapon-cards"></div>
+      </div>
+    </section>
+
+    <section class="view" data-tab="gear" role="tabpanel" aria-label="Gear">
+      <div class="panel">
+        <h2>Валюта</h2>
+        <div class="currency">
+          <div class="coin"><span class="coin-name">Platinum</span><input type="number" id="coin-pp" min="0" step="1" value="0"></div>
+          <div class="coin"><span class="coin-name">Gold</span><input type="number" id="coin-gp" min="0" step="1" value="0"></div>
+          <div class="coin"><span class="coin-name">Silver</span><input type="number" id="coin-sp" min="0" step="1" value="0"></div>
+          <div class="coin"><span class="coin-name">Copper</span><input type="number" id="coin-cp" min="0" step="1" value="0"></div>
+        </div>
+        <div class="row" style="margin-top:var(--gap);">
+          <button class="btn btn-sm btn-primary" id="add-gear">Add Gear</button>
+          <button class="btn btn-sm" id="add-container">Container</button>
+          <button class="btn btn-sm" id="add-formula">Formula</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Нагрузка</h3>
+        <div id="gear-load" class="stat-grid"></div>
+      </div>
+      <div class="panel">
+        <h3>Main Inventory</h3>
+        <div id="inventory-list"></div>
+      </div>
+    </section>
+
+    <section class="view" data-tab="skills" role="tabpanel" aria-label="Skills">
+      <div class="panel">
+        <h2>Навыки</h2>
+        <div class="panel-sub">Название · итоговый бонус · характеристика · ранг (T/E/M/L) · составляющие</div>
+        <div id="skills-list" style="margin-top:var(--gap);"></div>
+      </div>
+    </section>
+
+    <section class="view" data-tab="spells" role="tabpanel" aria-label="Spells">
+      <div class="panel">
+        <div class="row-between">
+          <h2>Заклинания и фокусы</h2>
+          <button class="btn btn-sm" id="restore-slots">Restore All Spell Slots</button>
+        </div>
+        <div id="spells-list"></div>
+      </div>
+      <div class="panel">
+        <div class="row-between">
+          <h3>Ритуалы</h3>
+          <button class="btn btn-sm btn-primary" id="add-ritual">Добавить ритуал</button>
+        </div>
+        <div id="rituals-list"></div>
+      </div>
+    </section>
+
+    <section class="view" data-tab="pets" role="tabpanel" aria-label="Pets">
+      <div class="panel">
+        <div class="row-between">
+          <h2>Питомцы и спутники</h2>
+          <button class="btn btn-sm btn-primary" id="add-pet">Добавить питомца</button>
+        </div>
+        <div id="pets-list"></div>
+      </div>
+    </section>
+
+    <section class="view" data-tab="feats" role="tabpanel" aria-label="Feats">
+      <div class="panel">
+        <h2>Черты</h2>
+        <div id="feats-tabs" class="sub-tabs" role="tablist" aria-label="Категории черт"></div>
+        <div id="feats-categories"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ================= Модальное окно ================= -->
+  <div class="modal-overlay" id="modal-overlay" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+      <div class="modal-head">
+        <h3 id="modal-title">Диалог</h3>
+        <button class="icon-btn" id="modal-close" aria-label="Закрыть" style="color:var(--wine);border-color:var(--border-strong);">×</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="modal-foot" id="modal-footer"></div>
+    </div>
+  </div>
+
+  <!-- ================= Уведомление ================= -->
+  <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
+
+  <!-- ================= Скрипты данных ================= -->
+  <script src="data/classes.js"></script>
+  <script src="data/ancestries.js"></script>
+  <script src="data/heritages.js"></script>
+  <script src="data/backgrounds.js"></script>
+  <script src="data/feats.js"></script>
+  <script src="data/spells.js"></script>
+  <script src="data/weapons.js"></script>
+  <script src="data/armor.js"></script>
+  <script src="data/choices.js"></script>
+  <script src="data/boosts.js"></script>
+  <script src="data/choice-modifiers.js"></script>
+  <script src="data/spell-progression.js"></script>
+  <script src="data/proficiencies.js"></script>
+  <script src="engine.js"></script>
+  <script src="storage.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  <script src="calc.js"></script>
+</body>
+</html>

@@ -1,0 +1,13 @@
+# служебные файлы ОС
+.DS_Store
+Thumbs.db
+
+# редакторы
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# логи и временное
+*.log
+tmp/
