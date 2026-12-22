@@ -468,7 +468,9 @@ function computeSkills(scores, trainedSet, level = MIN_LEVEL) {
 function getLanguages(ancKey, intMod) {
   const anc = ANCESTRIES[ancKey] || {};
   const base = anc.languages ? [...anc.languages] : ['всеобщий'];
-  const extra = Math.max(0, intMod);
+  // Базовое число дополнительных языков берётся из данных народа
+  // (у человека это 1 + мод. Интеллекта, у остальных — только мод. Интеллекта).
+  const extra = (anc.extraLanguages || 0) + Math.max(0, intMod);
   return { base, extra, total: base.length + extra };
 }
 

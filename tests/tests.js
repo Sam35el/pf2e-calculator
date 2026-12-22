@@ -284,7 +284,9 @@ eq('Необременённое железо: латы, Сила 10 → 0 фт'
 
 // ===== Языки =====
 eq('Языки: эльф + Инт +2 → 4 языка', getLanguages('elf', 2).total, 4);
-eq('Языки: отрицательный Интеллект не отнимает языки', getLanguages('human', -1).extra, 0);
+eq('Языки: человек, Инт −1 → 1 базовый доп. язык', getLanguages('human', -1).extra, 1);
+eq('Языки: человек, Инт +2 → 3 доп. языка', getLanguages('human', 2).extra, 3);
+eq('Языки: человек, Инт +2 → 4 языка всего', getLanguages('human', 2).total, 4);
 
 // ===== Валидация выборов =====
 {
@@ -636,6 +638,41 @@ eq('clampLevel: не число → 1', clampLevel('abc'), 1);
   const r = computeCharacter(baseInput({ anc: 'leshy', feats: ['leshy-lore'], trainedSkills: [] }));
   check('Знания леших: Природа обучена', r.autoTrained.includes('nature'));
   check('Знания леших: Скрытность обучена', r.autoTrained.includes('stealth'));
+}
+
+
+// ===== Человек: данные народа =====
+{
+  const anc = ANCESTRIES.human;
+  eq('Человек: ПЗ 8', anc.hp, 8);
+  eq('Человек: Скорость 25', anc.speed, 25);
+  eq('Человек: два универсальных повышения', (anc.boosts || []).join(','), 'any,any');
+  eq('Человек: изъянов нет', (anc.flaws || []).length, 0);
+  eq('Человек: альтернативных повышений нет', !!anc.altBoosts, false);
+  eq('Человек: базовый дополнительный язык', anc.extraLanguages, 1);
+  check('Человек: есть описание народа', (anc.description || '').length > 500);
+}
+{
+  const list = (HERITAGES.human || []);
+  eq('Человек: 2 родословные', list.length, 2);
+  eq('Человек: id родословных уникальны', new Set(list.map(h => h.id)).size, list.length);
+  check('Человек: у каждой родословной есть название и описание', list.every(h => h.name && h.desc));
+}
+{
+  const feats = FEATS.filter(x => x.class === 'ancestry' && x.ancestry === 'human');
+  eq('Человек: 20 родовых черт', feats.length, 20);
+  eq('Человек: id родовых черт уникальны', new Set(feats.map(x => x.id)).size, feats.length);
+  check('Человек: уровни черт только 1/5/9/13/17', feats.every(x => [1, 5, 9, 13, 17].includes(x.level)));
+  check('Человек: есть черты каждого уровня', [1, 5, 9, 13, 17].every(lv => feats.some(x => x.level === lv)));
+}
+{
+  const eff = featEffects(['natural-ambition', 'general-training', 'human-advanced-general-training'], 13);
+  eq('Природные амбиции: +1 слот классовых черт', eff.extraClassFeats, 1);
+  eq('Общая и продвинутая подготовка: +2 слота общих черт', eff.extraGeneralFeats, 2);
+}
+{
+  const r = computeCharacter(baseInput({ anc: 'human', trainedSkills: [] }));
+  eq('Человек: 2 языка при Интеллекте 10', r.languages.total, 2);
 }
 
 // ===== Итог =====
