@@ -199,6 +199,25 @@ eq('Необременённое железо: латы, Сила 10 → 0 фт'
   const fleet = computeCharacter(baseInput({ feats: ['gen-fleet'] }));
   eq('Быстроногость: Скорость +5', fleet.speed, base.speed + 5);
 }
+
+{
+  // ПЗ уровня: ПЗ народа + (ПЗ класса + мод. Выносливости) × уровень.
+  const orcFighter = computeCharacter(baseInput({
+    anc: 'orc',
+    ancestryFree: { con: true, str: true },
+    freeBoosts: {}
+  }));
+  eq('Орк-воин 1 ур.: ПЗ = 10 народа + 10 класса + мод. Выносливости', orcFighter.hp,
+    10 + (10 + orcFighter.abilityMods.con));
+  eq('Воин 1 ур.: Стойкость учитывает уровень и экспертный ранг',
+    orcFighter.saves.fort, orcFighter.abilityMods.con + 1 + 4);
+  eq('Воин 1 ур.: Реакция учитывает уровень и экспертный ранг',
+    orcFighter.saves.ref, orcFighter.abilityMods.dex + 1 + 4);
+  eq('Воин 1 ур.: Воля учитывает уровень и изученный ранг',
+    orcFighter.saves.will, orcFighter.abilityMods.wis + 1 + 2);
+  eq('Воин 1 ур.: Восприятие учитывает уровень и экспертный ранг',
+    orcFighter.perception, orcFighter.abilityMods.wis + 1 + 4);
+}
 {
   const r = computeCharacter(baseInput({
     cls: 'monk', feats: ['monk-qi-spells'], trainedSkills: ['athletics']
