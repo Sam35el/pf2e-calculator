@@ -16,3 +16,5 @@ jobs:
           node-version: '20'
       - name: Тесты движка
         run: node tests/run-node.mjs
+      - name: Тесты модели листа
+        run: node tests/character.test.mjs

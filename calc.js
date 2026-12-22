@@ -75,6 +75,13 @@ function newCharacter(o) {
     pets: [],
     rituals: [],
     notes: '',
+    sheet: {
+      player: '', experience: null, size: '', languages: '', speed: 25,
+      temporaryHP: 0, heroPoints: 0, dying: 0, wounded: 0,
+      resistances: '', immunities: '', shieldHardness: null,
+      shieldMaxHP: null, shieldBrokenThreshold: null, shieldCurrentHP: null,
+      biography: '', campaignNotes: ''
+    },
     spellSlotsUsed: {}
   };
   return Object.assign(base, o || {});
@@ -236,6 +243,206 @@ function closeModal() { $('modal-overlay').hidden = true; $('modal-body').innerH
 function renderTopbar() {
   const cls = clsObj();
   $('char-summary').textContent = `${state.name || 'Без имени'} · ${cls.name || '—'} · уровень ${state.level}`;
+}
+
+function ensureSheet() {
+  const defaults = {
+    player: '', experience: null, size: '', languages: '', speed: 25,
+    temporaryHP: 0, heroPoints: 0, dying: 0, wounded: 0,
+    resistances: '', immunities: '', shieldHardness: null,
+    shieldMaxHP: null, shieldBrokenThreshold: null, shieldCurrentHP: null,
+    biography: '', campaignNotes: ''
+  };
+  state.sheet = Object.assign({}, defaults, state.sheet && typeof state.sheet === 'object' ? state.sheet : {});
+  if (!Array.isArray(state.sheet.languages)) state.sheet.languages = '';
+  return state.sheet;
+}
+
+function sheetNumber(value, fallback) {
+  if (value === '' || value == null) return null;
+  const n = Number(value);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function renderSheet() {
+  ensureSheet();
+  const r = compute();
+  const sh = state.sheet;
+  const ancestry = ancObj().name || '—';
+  const heritage = (heritageObj() || {}).name || '—';
+  const bg = bgObj().name || '—';
+  const cls = clsObj().name || '—';
+
+  $('sheet-identity').innerHTML = `
+    <div class="grid-2">
+      <label class="field"><span>Имя персонажа</span><input type="text" id="sheet-name" value="${esc(state.name)}"></label>
+      <label class="field"><span>Имя игрока</span><input type="text" id="sheet-player" value="${esc(sh.player)}"></label>
+      <label class="field"><span>Уровень</span><input type="number" id="sheet-level" min="1" max="20" value="${state.level}"></label>
+      <label class="field"><span>Опыт (XP)</span><input type="number" id="sheet-xp" value="${sh.experience == null ? '' : sh.experience}"></label>
+      <label class="field"><span>Народ</span><input type="text" value="${esc(ancestry)}" readonly></label>
+      <label class="field"><span>Происхождение</span><input type="text" value="${esc(bg)}" readonly></label>
+      <label class="field"><span>Класс</span><input type="text" value="${esc(cls)}" readonly></label>
+      <label class="field"><span>Родословная</span><input type="text" value="${esc(heritage)}" readonly></label>
+      <label class="field"><span>Размер</span><input type="text" id="sheet-size" value="${esc(sh.size)}"></label>
+      <label class="field"><span>Языки</span><input type="text" id="sheet-languages" value="${esc(Array.isArray(sh.languages) ? sh.languages.join(', ') : sh.languages)}"></label>
+      <label class="field"><span>Скорость (фт)</span><input type="number" id="sheet-speed" min="0" value="${sh.speed}"></label>
+    </div>`;
+
+  if (!guardErrors(r, 'sheet-derived')) {
+    $('sheet-derived').innerHTML = `
+      ${STAT_IDS.map(id => `<div class="stat-box"><div class="stat-label">${esc(STAT_NAMES[id])}</div><div class="stat-value">${fmt(r.abilityMods[id])}</div><div class="stat-note">значение ${r.scores[id]}</div></div>`).join('')}
+      <div class="stat-box"><div class="stat-label">Класс брони</div><div class="stat-value">${r.ac}</div><div class="stat-note">${r.armorProficient ? 'владение есть' : 'нет владения'}</div></div>
+      <div class="stat-box"><div class="stat-label">Стойкость</div><div class="stat-value">${fmt(r.saves.fort)}</div></div>
+      <div class="stat-box"><div class="stat-label">Реакция</div><div class="stat-value">${fmt(r.saves.ref)}</div></div>
+      <div class="stat-box"><div class="stat-label">Воля</div><div class="stat-value">${fmt(r.saves.will)}</div></div>
+      <div class="stat-box"><div class="stat-label">Восприятие</div><div class="stat-value">${fmt(r.perception)}</div></div>
+      <div class="stat-box"><div class="stat-label">Классовая СЛ</div><div class="stat-value">${r.classDC == null ? '—' : r.classDC}</div></div>
+      <div class="stat-box"><div class="stat-label">СЛ заклинаний</div><div class="stat-value">${r.spellDC == null ? '—' : r.spellDC}</div></div>`;
+  }
+
+  const maxHp = r.hp;
+  const currentHp = state.hpCurrent != null ? state.hpCurrent : maxHp;
+  $('sheet-health').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-label">Макс. ПЗ</div><div class="stat-value">${maxHp}</div></div>
+      <div class="stat-box"><div class="stat-label">Текущие ПЗ</div><div class="stat-value">${currentHp}</div></div>
+      <div class="stat-box"><div class="stat-label">Временные ПЗ</div><div class="stat-value">${sh.temporaryHP}</div></div>
+      <div class="stat-box"><div class="stat-label">Героизм</div><div class="stat-value">${sh.heroPoints}</div></div>
+    </div>
+    <div class="grid-2" style="margin-top:var(--gap);">
+      <label class="field"><span>Текущие ПЗ</span><input type="number" id="sheet-hp-current" min="0" max="${maxHp}" value="${currentHp}"></label>
+      <label class="field"><span>Временные ПЗ</span><input type="number" id="sheet-temp-hp" min="0" value="${sh.temporaryHP}"></label>
+      <label class="field"><span>Пункты героизма</span><input type="number" id="sheet-hero" min="0" value="${sh.heroPoints}"></label>
+      <label class="field"><span>При смерти</span><input type="number" id="sheet-dying" min="0" value="${sh.dying}"></label>
+      <label class="field"><span>Ранение</span><input type="number" id="sheet-wounded" min="0" value="${sh.wounded}"></label>
+      <label class="field"><span>Устойчивость</span><input type="text" id="sheet-resistances" value="${esc(sh.resistances)}"></label>
+      <label class="field"><span>Невосприимчивость</span><input type="text" id="sheet-immunities" value="${esc(sh.immunities)}"></label>
+      <label class="field"><span>Твёрдость щита</span><input type="number" id="sheet-shield-hardness" min="0" value="${sh.shieldHardness == null ? '' : sh.shieldHardness}"></label>
+      <label class="field"><span>Макс. ПЗ щита</span><input type="number" id="sheet-shield-max" min="0" value="${sh.shieldMaxHP == null ? '' : sh.shieldMaxHP}"></label>
+      <label class="field"><span>ПП щита</span><input type="number" id="sheet-shield-broken" min="0" value="${sh.shieldBrokenThreshold == null ? '' : sh.shieldBrokenThreshold}"></label>
+      <label class="field"><span>Текущие ПЗ щита</span><input type="number" id="sheet-shield-current" min="0" value="${sh.shieldCurrentHP == null ? '' : sh.shieldCurrentHP}"></label>
+    </div>`;
+
+  $('sheet-skills').innerHTML = r.skills.map(s =>
+    `<div class="card"><span class="card-title">${esc(s.name)}</span><span class="hint">${esc(STAT_NAMES[s.attr])} · ранг ${rankLabel(s.prof)}</span><div class="stat-value">${fmt(s.total)}</div></div>`
+  ).join('');
+
+  const selectionRows = [
+    ['Ключевая характеристика', r.keyStat ? STAT_NAMES[r.keyStat] : '—'],
+    ['Повышение народа', state.altAncestry ? 'Альтернативные повышения' :
+      Object.keys(state.ancestryFree).filter(k => state.ancestryFree[k]).map(k => STAT_NAMES[k]).join(', ') || 'Не выбрано'],
+    ['Повышение фона', state.bgBoostChoice ? STAT_NAMES[state.bgBoostChoice] : 'Не выбрано',
+      state.bgFree ? `Свободное повышение: ${STAT_NAMES[state.bgFree]}` : 'Свободное повышение не выбрано'],
+    ['Свободные повышения', Object.keys(state.freeBoosts).filter(k => state.freeBoosts[k]).map(k => STAT_NAMES[k]).join(', ') || 'Не выбраны'],
+    ['Добровольные понижения', Object.keys(state.voluntaryFlaws || {}).filter(k => state.voluntaryFlaws[k]).map(k => STAT_NAMES[k]).join(', ') || 'Нет'],
+    ['Родословная', heritageObj() ? heritageObj().name : '—',
+      state.versatileHeritage ? 'Универсальная родословная включена' : 'Универсальная родословная выключена'],
+    ['Навыки на обученность', r.autoTrained.map(id => (SKILLS.find(s => s.id === id) || {}).name || id).concat(
+      state.trainedSkills.filter(id => !r.autoTrained.includes(id)).map(id => (SKILLS.find(s => s.id === id) || {}).name || id)
+    ).join(', ') || 'Не выбраны']
+  ];
+
+  activeChoices(state.cls, state.choices).forEach(ch => {
+    const opt = ch.options.find(o => o.id === state.choices[ch.id]) || ch.options[0];
+    if (opt) selectionRows.push([ch.label, opt.name, opt.desc || '']);
+  });
+
+  $('sheet-selections').innerHTML = selectionRows.map(row =>
+    `<div class="card"><div class="card-title">${esc(row[0])}</div><div>${esc(row[1])}</div>${row[2] ? `<div class="hint">${esc(row[2])}</div>` : ''}</div>`
+  ).join('');
+
+  const weaponCards = state.weapons.length
+    ? state.weapons.map(w => {
+      let stats = '';
+      if (w.wid) {
+        const atk = computeAttack(state.cls, w.wid, r.scores, r.mods, state.level);
+        stats = atk ? `Атака ${fmt(atk.bonus)} · урон ${esc(atk.damage)} · ранг ${rankLabel(atk.prof)}${atk.thrown ? ` · метание ${fmt(atk.thrown.bonus)} (${esc(atk.thrown.damage)})` : ''}` : 'Нет расчётных данных';
+      } else {
+        stats = `Атака ${w.attackBonus || '—'} · урон ${w.damage || '—'}`;
+      }
+      return `<div class="card"><div class="card-title">${esc(w.name)}${w.active ? ' · активно' : ''}</div><div class="hint">${stats}</div>${w.notes ? `<div class="hint">${esc(w.notes)}</div>` : ''}</div>`;
+    }).join('')
+    : '<div class="hint">Удары не добавлены.</div>';
+
+  const featCards = state.feats.map(id => FEATS.find(f => f.id === id)).filter(Boolean).map(f =>
+    `<div class="card"><div class="card-title">${esc(f.name)}</div><div class="hint">${esc(FEAT_TYPE_LABELS[featType(f, state.cls)] || 'Черта')} · ур. ${esc(f.level || '—')}</div><div class="hint">${esc(f.desc || '')}</div></div>`
+  ).join('');
+
+  const spellCards = state.spells.map(id => SPELLS.find(s => s.id === id)).filter(Boolean).map(s =>
+    `<div class="card"><div class="card-title">${esc(s.name)}</div><div class="hint">${esc(s.type === 'focus' ? 'Фокус' : 'Заклинание')} · круг ${esc(s.level)}${s.trad ? ' · ' + esc(TRAD_NAMES[s.trad] || s.trad) : ''}</div><div class="hint">${esc(s.desc || '')}</div></div>`
+  ).join('');
+
+  $('sheet-actions').innerHTML = `
+    <div class="card-title">Удары</div>${weaponCards}
+    <div class="card-title" style="margin-top:var(--gap);">Черты</div>${featCards || '<div class="hint">Черты не выбраны.</div>'}
+    <div class="card-title" style="margin-top:var(--gap);">Заклинания и фокусы</div>${spellCards || '<div class="hint">Заклинания и фокусы не выбраны.</div>'}`;
+
+  const armorName = state.armor !== 'none' ? ((ARMORS[state.armor] || {}).name || state.armor) : 'Без брони';
+  const shieldName = state.shield !== 'none' ? ((SHIELDS[state.shield] || {}).name || state.shield) : 'Без щита';
+  const gearCards = state.gear.map(g =>
+    `<div class="card"><div class="card-title">${esc(g.name)} ×${esc(g.qty)}</div><div class="hint">Вес ${esc(g.bulk)} · ${esc(g.kind)}${g.notes ? ' · ' + esc(g.notes) : ''}</div></div>`
+  ).join('');
+  const statusCards = [
+    ...state.conditions.map(c => `Состояние: ${c.name}`),
+    ...state.buffs.map(b => `Бафф: ${b.name}${b.effect ? ' — ' + b.effect : ''}`)
+  ];
+
+  $('sheet-gear').innerHTML = `
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-label">Броня</div><div class="stat-value">${esc(armorName)}</div></div>
+      <div class="stat-box"><div class="stat-label">Щит</div><div class="stat-value">${esc(shieldName)}</div><div class="stat-note">${state.raiseShield ? 'поднят' : 'не поднят'}</div></div>
+      <div class="stat-box"><div class="stat-label">Валюта</div><div class="stat-value">${(state.currency.pp || 0)}ПМ / ${(state.currency.gp || 0)}ЗМ</div><div class="stat-note">${(state.currency.sp || 0)}СМ / ${(state.currency.cp || 0)}ММ</div></div>
+      <div class="stat-box"><div class="stat-label">Нагрузка</div><div class="stat-value">${gearBulk()} / ${r.bulk.limit}</div><div class="stat-note">максимум ${r.bulk.max}</div></div>
+    </div>
+    <div class="card-title" style="margin-top:var(--gap);">Снаряжение</div>${gearCards || '<div class="hint">Снаряжение не добавлено.</div>'}
+    <div class="card-title" style="margin-top:var(--gap);">Состояния и баффы</div>${statusCards.length ? statusCards.map(v => `<div class="hint">${esc(v)}</div>`).join('') : '<div class="hint">Нет состояний и баффов.</div>'}`;
+
+  $('sheet-biography').innerHTML = `
+    <div class="grid-2">
+      <label class="field field-wide"><span>Внешность и личность</span><textarea id="sheet-biography">${esc(sh.biography)}</textarea></label>
+      <label class="field field-wide"><span>Заметки кампании</span><textarea id="sheet-campaign">${esc(sh.campaignNotes)}</textarea></label>
+    </div>`;
+
+  const textBindings = {
+    'sheet-name': v => { state.name = v; },
+    'sheet-player': v => { sh.player = v; },
+    'sheet-size': v => { sh.size = v; },
+    'sheet-languages': v => { sh.languages = v; },
+    'sheet-resistances': v => { sh.resistances = v; },
+    'sheet-immunities': v => { sh.immunities = v; },
+    'sheet-biography': v => { sh.biography = v; },
+    'sheet-campaign': v => { sh.campaignNotes = v; }
+  };
+  Object.entries(textBindings).forEach(([id, set]) => {
+    const el = $(id);
+    if (el) el.onchange = () => { set(el.value); refresh(); };
+  });
+
+  const numberBindings = {
+    'sheet-level': v => {
+      const next = clampLevel(Number(v) || 1);
+      state.level = clampLevel(Math.min(next, characterLevelLimit(state.cls)));
+      if (next > state.level) showToast(`Для класса «${clsObj().name || 'этот класс'}» максимальный уровень: ${state.level}.`, true);
+    },
+    'sheet-xp': v => { sh.experience = sheetNumber(v, null); },
+    'sheet-speed': v => { sh.speed = sheetNumber(v, r.speed); },
+    'sheet-hp-current': v => { const n = sheetNumber(v, currentHp); state.hpCurrent = n >= maxHp ? null : Math.max(0, n); },
+    'sheet-temp-hp': v => { sh.temporaryHP = Math.max(0, sheetNumber(v, 0)); },
+    'sheet-hero': v => { sh.heroPoints = Math.max(0, sheetNumber(v, 0)); },
+    'sheet-dying': v => { sh.dying = Math.max(0, sheetNumber(v, 0)); },
+    'sheet-wounded': v => { sh.wounded = Math.max(0, sheetNumber(v, 0)); },
+    'sheet-shield-hardness': v => { sh.shieldHardness = sheetNumber(v, null); },
+    'sheet-shield-max': v => { sh.shieldMaxHP = sheetNumber(v, null); },
+    'sheet-shield-broken': v => { sh.shieldBrokenThreshold = sheetNumber(v, null); },
+    'sheet-shield-current': v => { sh.shieldCurrentHP = sheetNumber(v, null); }
+  };
+  Object.entries(numberBindings).forEach(([id, set]) => {
+    const el = $(id);
+    if (el) el.onchange = () => { set(el.value); refresh(); };
+  });
+
+  if ($('sheet-pdf')) $('sheet-pdf').onclick = exportSheet;
+  if ($('sheet-print')) $('sheet-print').onclick = printSheet;
 }
 
 function setTab(tab) {
@@ -1461,51 +1668,20 @@ function openExport() {
 }
 
 function exportSheet() {
-  if (typeof html2pdf === 'undefined') {
-    showToast('PDF-библиотека не загружена (нет интернета). Открываю печать.', true);
-    window.print();
-    return;
-  }
-  // Нельзя строить лист, пока не выбраны обязательные параметры персонажа:
-  // иначе данных для расчёта нет и PDF получится пустым/сломанным.
   const preview = compute();
   if (preview.errors && preview.errors.length) {
     showToast('Нельзя создать PDF: ' + preview.errors.join('; '), true);
     return;
   }
-
-  const el = document.createElement('div');
-  el.style.cssText = 'font-family:Georgia,serif;color:#2b2118;background:#f8f1e3;padding:24px;width:720px;box-sizing:border-box;';
-  el.innerHTML = buildSheetHtml();
-
-  // ВАЖНО: элемент-источник должен находиться ВНУТРИ вьюпорта и иметь реальные
-  // размеры. Если контейнер вынесен за пределы вьюпорта (position: fixed/absolute
-  // с отрицательным left), html2canvas (движок html2pdf) отрисовывает пустой
-  // холст — PDF выходит пустым. Поэтому размещаем лист в левом верхнем углу
-  // экрана, но позади интерфейса (z-index:-1), чтобы он не был виден пользователю.
-  const holder = document.createElement('div');
-  holder.style.cssText = 'position:absolute;top:0;left:0;width:720px;z-index:-1;pointer-events:none;';
-  holder.appendChild(el);
-  document.body.appendChild(holder);
-
-  const safe = (state.name || 'Персонаж').replace(/[^\wа-яё\- ]/gi, '').trim() || 'Персонаж';
-  const cleanup = () => { if (holder.parentNode) holder.remove(); };
-
-  html2pdf().set({
-    margin: [12, 12, 12, 12],
-    filename: `Персонаж_${safe}_ур${state.level}.pdf`,
-    image: { type: 'jpeg', quality: 0.98 },
-    html2canvas: { scale: 2, useCORS: true, backgroundColor: '#f8f1e3', scrollX: 0, scrollY: 0 },
-    jsPDF: { unit: 'px', format: [794, 1123], orientation: 'portrait' },
-    pagebreak: { mode: ['css', 'legacy'], avoid: '.sheet-block' }
-  }).from(el).save().then(cleanup).catch((e) => {
-    cleanup();
-    showToast('Не удалось создать PDF: ' + (e && e.message ? e.message : 'неизвестная ошибка'), true);
-  });
+  setTab('sheet');
+  showToast('Выберите «Сохранить как PDF» в окне печати.');
+  printSheet();
 }
 
 function buildSheetHtml() {
   const r = compute();
+  ensureSheet();
+  const sh = state.sheet;
 
   const box = (label, value, note) =>
     `<div class="sheet-box"><div class="sheet-box-label">${esc(label)}</div><div class="sheet-box-value">${esc(value)}</div>${note ? `<div class="sheet-box-note">${esc(note)}</div>` : ''}</div>`;
@@ -1516,15 +1692,31 @@ function buildSheetHtml() {
 
   const subtitle = [clsObj().name || '—', `уровень ${state.level}`, ancObj().name || '—', heritageObj() ? heritageObj().name : '', bgObj().name || '—'].filter(Boolean).join(' · ');
 
+  const identityLines = [
+    line('Имя игрока', sh.player || '—'),
+    line('Опыт', sh.experience == null ? '—' : String(sh.experience)),
+    line('Размер', sh.size || '—'),
+    line('Языки', Array.isArray(sh.languages) ? sh.languages.join(', ') || '—' : sh.languages || '—'),
+    line('Скорость', `${sh.speed || r.speed} фт`)
+  ].join('');
+  const identityBlock = block('Личность', identityLines);
+
   const abilities = `<div class="sheet-grid cols-6">${STAT_IDS.map(id =>
     box(STAT_NAMES[id], fmt(r.abilityMods[id]), `значение ${r.scores[id]}`)).join('')}</div>`;
 
-  const defense = `<div class="sheet-grid cols-4">${box('Класс брони (AC)', String(r.ac), r.armorProficient ? 'владение есть' : 'нет владения')}${box('Здоровье (HP)', `${state.hpCurrent != null ? state.hpCurrent : r.hp} / ${r.hp}`, 'текущее / максимум')}${box('Скорость', `${r.speed} фт`, '')}${box('Восприятие', fmt(r.perception), `ранг ${rankLabel(rankOf('perception', 2))}`)}</div>
+  const defense = `<div class="sheet-grid cols-4">${box('Класс брони (AC)', String(r.ac), r.armorProficient ? 'владение есть' : 'нет владения')}${box('Здоровье (HP)', `${state.hpCurrent != null ? state.hpCurrent : r.hp} / ${r.hp}`, `временное ${sh.temporaryHP}`)}${box('Скорость', `${sh.speed || r.speed} фт`, '')}${box('Восприятие', fmt(r.perception), `ранг ${rankLabel(rankOf('perception', 2))}`)}</div>
     <div class="sheet-sub">Спасброски</div>
     <div class="sheet-save-row"><span>Стойкость (Fortitude)</span><b>${fmt(r.saves.fort)}</b></div>
     <div class="sheet-save-row"><span>Реакция (Reflex)</span><b>${fmt(r.saves.ref)}</b></div>
     <div class="sheet-save-row"><span>Воля (Will)</span><b>${fmt(r.saves.will)}</b></div>
-    <div class="sheet-line"><span class="sheet-line-name">Классовая СЛ</span><span class="sheet-line-val">${r.classDC}</span></div>`;
+    <div class="sheet-line"><span class="sheet-line-name">Классовая СЛ</span><span class="sheet-line-val">${r.classDC ?? '—'}</span></div>
+    <div class="sheet-line"><span class="sheet-line-name">Героизм / При смерти / Ранение</span><span class="sheet-line-val">${sh.heroPoints} / ${sh.dying} / ${sh.wounded}</span></div>
+    <div class="sheet-line"><span class="sheet-line-name">Устойчивость</span><span class="sheet-line-val">${sh.resistances || '—'}</span></div>
+    <div class="sheet-line"><span class="sheet-line-name">Невосприимчивость</span><span class="sheet-line-val">${sh.immunities || '—'}</span></div>
+    <div class="sheet-sub">Щит</div>
+    ${line('Предмет', state.shield !== 'none' ? ((SHIELDS[state.shield] || {}).name || state.shield) : 'Без щита')}
+    ${line('Твёрдость / ПЗ / ПП / Текущие ПЗ', `${sh.shieldHardness ?? '—'} / ${sh.shieldMaxHP ?? '—'} / ${sh.shieldBrokenThreshold ?? '—'} / ${sh.shieldCurrentHP ?? '—'}`)}
+    ${line('Состояние щита', state.raiseShield ? 'поднят' : 'не поднят')}`;
 
   let weapons = '<div class="sheet-empty">Оружие не добавлено.</div>';
   if (state.weapons.length) {
@@ -1551,7 +1743,10 @@ function buildSheetHtml() {
     const parts = [];
     if (r.slots.length) {
       parts.push('<div class="sheet-sub">Ячейки заклинаний</div>');
-      r.slots.forEach((n, i) => { parts.push(line(`Круг ${i + 1}`, String(n))); });
+      r.slots.forEach((n, i) => {
+        const used = state.spellSlotsUsed[i] || 0;
+        parts.push(line(`Круг ${i + 1}`, `${Math.max(0, n - used)} осталось / ${n} всего`));
+      });
     }
     if (r.focus > 0) parts.push(line('Фокусные очки (ФП)', String(r.focus)));
     if (r.spellDC != null) parts.push(line('СЛ заклинаний', String(r.spellDC)));
@@ -1601,6 +1796,23 @@ function buildSheetHtml() {
 
   // Умения и способности: выбранные опции класса, особенности и активные эффекты.
   const abilityDetails = [];
+  abilityDetails.push(detail('Ключевая характеристика класса',
+    r.keyStat ? STAT_NAMES[r.keyStat] : '—', ''));
+  abilityDetails.push(detail('Повышения народа',
+    state.altAncestry ? 'Альтернативные повышения' : 'Обычные повышения',
+    Object.keys(state.ancestryFree).filter(k => state.ancestryFree[k]).map(k => STAT_NAMES[k]).join(', ') || 'Не выбраны'));
+  abilityDetails.push(detail('Повышения фона',
+    state.bgBoostChoice ? STAT_NAMES[state.bgBoostChoice] : 'Не выбрано',
+    state.bgFree ? `Свободное повышение: ${STAT_NAMES[state.bgFree]}` : 'Свободное повышение не выбрано'));
+  abilityDetails.push(detail('Свободные повышения',
+    Object.keys(state.freeBoosts).filter(k => state.freeBoosts[k]).map(k => STAT_NAMES[k]).join(', ') || 'Не выбраны',
+    Object.keys(state.voluntaryFlaws || {}).filter(k => state.voluntaryFlaws[k]).length
+      ? `Понижения: ${Object.keys(state.voluntaryFlaws).filter(k => state.voluntaryFlaws[k]).map(k => STAT_NAMES[k]).join(', ')}`
+      : 'Понижения не выбраны'));
+  const trainedNames = r.autoTrained.map(id => (SKILLS.find(s => s.id === id) || {}).name || id).concat(
+    state.trainedSkills.filter(id => !r.autoTrained.includes(id)).map(id => (SKILLS.find(s => s.id === id) || {}).name || id)
+  );
+  abilityDetails.push(detail('Обученность навыков', trainedNames.join(', ') || 'Не выбрана', ''));
   activeChoices(state.cls, state.choices).forEach(ch => {
     const opt = ch.options.find(o => o.id === state.choices[ch.id]) || ch.options[0];
     if (opt) abilityDetails.push(detail(`${ch.label}: ${opt.name}`, '', opt.desc || ''));
@@ -1625,7 +1837,16 @@ function buildSheetHtml() {
     line('Владеет', `${(lang.base || []).join(', ')}${lang.extra ? ` (+${lang.extra} на выбор)` : ''}`) +
     line('Всего языков', String(lang.total)));
 
+  const biographyBlock = (sh.biography || sh.campaignNotes)
+    ? block('Личность и заметки кампании',
+      (sh.biography ? `<div class="sheet-sub">Внешность и личность</div><div class="sheet-text">${esc(sh.biography)}</div>` : '') +
+      (sh.campaignNotes ? `<div class="sheet-sub">Заметки кампании</div><div class="sheet-text">${esc(sh.campaignNotes)}</div>` : '') +
+      (state.notes ? `<div class="sheet-sub">Свободные заметки</div><div class="sheet-text">${esc(state.notes)}</div>` : '')
+    )
+    : (state.notes ? block('Заметки', `<div class="sheet-text">${esc(state.notes)}</div>`) : '');
+
   const blocks = [
+    identityBlock,
     block('Характеристики', abilities),
     abilitiesBlock,
     block('Защита', defense),
@@ -1638,7 +1859,7 @@ function buildSheetHtml() {
     statusesBlock,
     block('Снаряжение и валюта', gear),
     languagesBlock,
-    state.notes ? block('Заметки', `<div class="sheet-text">${esc(state.notes)}</div>`) : ''
+    biographyBlock
   ].filter(Boolean).join('');
 
   return `<style>
@@ -1740,6 +1961,24 @@ function printSection() {
   others.forEach(v => { v.style.display = v.dataset.prevDisplay || ''; });
 }
 
+function printSheet() {
+  setTab('sheet');
+  const w = window.open('', '_blank', 'noopener,noreferrer');
+  if (!w) {
+    showToast('Окно печати заблокировано. Разрешите всплывающие окна и повторите.', true);
+    return;
+  }
+  const safeTitle = (state.name || 'Персонаж').replace(/[<>&"]/g, '');
+  w.document.write(`<!DOCTYPE html><html lang="ru"><head><meta charset="utf-8"><title>${esc(safeTitle)}</title>
+    <style>
+      @page { size: A4 portrait; margin: 12mm; }
+      body { font-family: Georgia, 'Times New Roman', serif; color: #2b2118; background: #fff; }
+    </style></head><body>${buildSheetHtml()}</body></html>`);
+  w.document.close();
+  w.focus();
+  w.print();
+}
+
 function aboutApp() {
   openModal({
     title: 'О приложении',
@@ -1747,7 +1986,7 @@ function aboutApp() {
       <div class="notice-block">
         <p>Данные хранятся локально в браузере (localStorage) и не отправляются на сервер.</p>
         <p>Моделируется 1 уровень по книге: повышения характеристик, владения, КБ, спасброски, навыки, фокусы. Часть эффектов черт учитывается как текстовая запись.</p>
-        <p>Экспорт в PDF требует интернет (библиотека html2pdf с CDN); при её отсутствии используется печать браузера.</p>
+        <p>Экспорт листа использует встроенную печать браузера. В диалоге печати выберите «Сохранить как PDF»; интернет не требуется.</p>
         <p>Проект не аффилирован с Paizo. Pathfinder и PF2e — товарные знаки Paizo Inc.</p>
       </div>`,
     buttons: [{ label: 'Понятно', cls: 'btn-primary' }]
@@ -1792,6 +2031,8 @@ function renderAll() {
   renderSpellsView();
   renderPets();
   renderFeatsView();
+  ensureSheet();
+  renderSheet();
 }
 
 function refresh() {
@@ -1904,6 +2145,13 @@ function init() {
   let savedView = 'build';
   try { savedView = localStorage.getItem(STORE.view) || 'build'; } catch (e) { /* ignore */ }
   setTab(document.querySelector(`.tab[data-tab="${savedView}"]`) ? savedView : 'build');
+
+  import('./src/character.mjs').then((core) => {
+    window.CharacterSheetCore = core;
+    renderSheet();
+  }).catch(() => {
+    // Приложение продолжает работать на встроенном листе и текущем engine.js.
+  });
 }
 
 init();
