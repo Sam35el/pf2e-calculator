@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <title>PF2e Calculator — тесты движка</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+    .ok { color: #2a5a1f; }
+    .fail { color: #7a1f1f; font-weight: bold; }
+    #summary { font-size: 1.2rem; margin: 1rem 0; }
+    li { margin: .2rem 0; font-size: .9rem; }
+  </style>
+</head>
+<body>
+  <h1>Тесты движка (engine.js)</h1>
+  <p>Откройте эту страницу в браузере. Все проверки выполняются автоматически.</p>
+  <div id="summary"></div>
+  <ul id="results"></ul>
+
+  <script src="../data/classes.js"></script>
+  <script src="../data/ancestries.js"></script>
+  <script src="../data/backgrounds.js"></script>
+  <script src="../data/feats.js"></script>
+  <script src="../data/spells.js"></script>
+  <script src="../data/weapons.js"></script>
+  <script src="../data/armor.js"></script>
+  <script src="../data/choices.js"></script>
+  <script src="../data/boosts.js"></script>
+  <script src="../data/choice-modifiers.js"></script>
+  <script src="../data/spell-progression.js"></script>
+  <script src="../data/proficiencies.js"></script>
+  <script src="../engine.js"></script>
+  <script src="../storage.js"></script>
+  <script src="fixtures/legacy-characters.js"></script>
+  <script src="tests.js"></script>
+</body>
+</html>
