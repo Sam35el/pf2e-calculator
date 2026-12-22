@@ -114,6 +114,17 @@ function migrateCharacter(doc) {
   const out = deepClone(doc);
   if (revisionOf(out) < 1) out.rev = 1;
   out.schemaVersion = CHARACTER_SCHEMA_VERSION;
+  if (!Array.isArray(out.actions)) out.actions = [];
+  if (!Array.isArray(out.freeAndReactionActions)) out.freeAndReactionActions = [];
+  if (!isTypeOf(out.sheet, 'object')) {
+    out.sheet = {
+      player: '', experience: null, size: '', languages: '', speed: 25,
+      temporaryHP: 0, heroPoints: 0, dying: 0, wounded: 0,
+      resistances: '', immunities: '', shieldHardness: null,
+      shieldMaxHP: null, shieldBrokenThreshold: null, shieldCurrentHP: null,
+      biography: '', campaignNotes: ''
+    };
+  }
   return out;
 }
 

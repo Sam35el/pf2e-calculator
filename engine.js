@@ -577,6 +577,7 @@ function computeCharacter(input) {
   const spellKeyStat = cls.spellKeyStat || keyStat;
   // Отдельная прогрессия владения заклинаниями (напр. анимист), иначе — ранг классовой СЛ.
   const spellRank = rank('spell', dcRank);
+  const spellAttack = castType ? level + spellRank + m[spellKeyStat] : null;
   const spellDC = castType ? 10 + level + spellRank + m[spellKeyStat] : null;
 
   // Фокусы (максимум пула — 3).
@@ -618,7 +619,7 @@ function computeCharacter(input) {
     scores, sources, abilityMods: m, classBoostStat, keyStat,
     hp, ac, armorProficient,
     saves: { fort, ref, will }, perception, speed, speedPenalty,
-    attack, classDC, spellDC, focus, slots, castType,
+    attack, classDC, spellAttack, spellDC, focus, slots, castType,
     raging: input.raging !== false,
     tradition: (mods.spellTrad || cls.spellTrad)
       ? (TRAD_NAMES[mods.spellTrad || cls.spellTrad] || (mods.spellTrad || cls.spellTrad))

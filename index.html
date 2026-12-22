@@ -37,6 +37,7 @@
   <!-- ================= Навигация по разделам ================= -->
   <nav class="tabs" id="tabs" role="tablist" aria-label="Разделы листа персонажа">
     <button class="tab" data-tab="build"   role="tab" aria-selected="true">Build</button>
+    <button class="tab" data-tab="sheet"   role="tab" aria-selected="false">Лист</button>
     <button class="tab" data-tab="about"   role="tab" aria-selected="false">About</button>
     <button class="tab" data-tab="defense" role="tab" aria-selected="false">Defense</button>
     <button class="tab" data-tab="offense" role="tab" aria-selected="false">Offense</button>
@@ -101,6 +102,47 @@
         <h2>Навыки</h2>
         <div id="skill-info" class="slots-info hint"></div>
         <div id="skill-list" class="choice-list"></div>
+      </div>
+    </section>
+
+    <section class="view" data-tab="sheet" role="tabpanel" aria-label="Character Sheet">
+      <div class="panel">
+        <div class="row-between">
+          <h2>Лист персонажа</h2>
+          <div class="card-actions" style="margin:0;">
+            <button class="btn btn-sm" id="sheet-pdf">Выгрузить PDF</button>
+            <button class="btn btn-sm" id="sheet-print">Печать листа</button>
+          </div>
+        </div>
+        <div id="sheet-identity"></div>
+      </div>
+      <div class="panel">
+        <h3>Выборы персонажа</h3>
+        <div id="sheet-selections" class="choice-list"></div>
+      </div>
+      <div class="panel">
+        <h3>Удары, черты и заклинания</h3>
+        <div id="sheet-actions"></div>
+      </div>
+      <div class="panel">
+        <h3>Снаряжение и состояния</h3>
+        <div id="sheet-gear"></div>
+      </div>
+      <div class="panel">
+        <h3>Характеристики и защита</h3>
+        <div id="sheet-derived" class="stat-grid"></div>
+      </div>
+      <div class="panel">
+        <h3>Здоровье и щит</h3>
+        <div id="sheet-health"></div>
+      </div>
+      <div class="panel">
+        <h3>Навыки</h3>
+        <div id="sheet-skills" class="choice-list"></div>
+      </div>
+      <div class="panel">
+        <h3>Биография и кампания</h3>
+        <div id="sheet-biography"></div>
       </div>
     </section>
 
@@ -272,7 +314,6 @@
   <script src="data/proficiencies.js"></script>
   <script src="engine.js"></script>
   <script src="storage.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <script src="calc.js"></script>
 </body>
 </html>
