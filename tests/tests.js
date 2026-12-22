@@ -603,6 +603,41 @@ eq('clampLevel: не число → 1', clampLevel('abc'), 1);
   eq('Дротик: урон ближним концом тоже с Силой', j.attack.damage, '1d6 +4');
 }
 
+
+// ===== Леший: данные народа =====
+{
+  const anc = ANCESTRIES.leshy;
+  eq('Леший: ПЗ 8', anc.hp, 8);
+  eq('Леший: Скорость 25', anc.speed, 25);
+  eq('Леший: изъян — Интеллект', (anc.flaws || []).join(','), 'int');
+  eq('Леший: повышения совпадают с boosts.js',
+    (BOOST_RULES.ancestryBoosts.leshy.boosts || []).join(','), (anc.boosts || []).join(','));
+  eq('Леший: изъян совпадает с boosts.js',
+    (BOOST_RULES.ancestryBoosts.leshy.flaws || []).join(','), (anc.flaws || []).join(','));
+  check('Леший: есть описание народа', (anc.description || '').length > 500);
+}
+{
+  const list = (HERITAGES.leshy || []);
+  eq('Леший: 11 родословных', list.length, 11);
+  eq('Леший: id родословных уникальны', new Set(list.map(h => h.id)).size, list.length);
+  check('Леший: у каждой родословной есть название и описание',
+    list.every(h => h.name && h.desc));
+}
+{
+  const feats = FEATS.filter(x => x.class === 'ancestry' && x.ancestry === 'leshy');
+  check('Леший: родовых черт не меньше 25', feats.length >= 25);
+  eq('Леший: id родовых черт уникальны', new Set(feats.map(x => x.id)).size, feats.length);
+  check('Леший: уровни черт только 1/5/9/13/17',
+    feats.every(x => [1, 5, 9, 13, 17].includes(x.level)));
+  check('Леший: есть черты каждого уровня',
+    [1, 5, 9, 13, 17].every(lv => feats.some(x => x.level === lv)));
+}
+{
+  const r = computeCharacter(baseInput({ anc: 'leshy', feats: ['leshy-lore'], trainedSkills: [] }));
+  check('Знания леших: Природа обучена', r.autoTrained.includes('nature'));
+  check('Знания леших: Скрытность обучена', r.autoTrained.includes('stealth'));
+}
+
 // ===== Итог =====
 const summary = document.getElementById('summary');
 summary.textContent = `Пройдено: ${passed} · Провалено: ${failed}`;

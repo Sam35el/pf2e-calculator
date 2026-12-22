@@ -9,8 +9,8 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 // Порядок совпадает с tests/tests.html.
 const files = [
-  'data/classes.js', 'data/ancestries.js', 'data/backgrounds.js', 'data/feats.js',
-  'data/spells.js', 'data/weapons.js', 'data/armor.js', 'data/choices.js',
+  'data/classes.js', 'data/ancestries.js', 'data/heritages.js', 'data/backgrounds.js',
+  'data/feats.js', 'data/spells.js', 'data/weapons.js', 'data/armor.js', 'data/choices.js',
   'data/boosts.js', 'data/choice-modifiers.js', 'data/spell-progression.js',
   'data/proficiencies.js', 'engine.js', 'storage.js',
   'tests/fixtures/legacy-characters.js', 'tests/tests.js'
