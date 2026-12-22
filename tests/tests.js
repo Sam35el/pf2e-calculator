@@ -278,8 +278,8 @@ eq('Необременённое железо: латы, Сила 10 → 0 фт'
 }
 {
   const r = computeCharacter(baseInput({ cls: 'rogue', anc: 'elf', choices: { style: 'thief' }, feats: ['elven-lore'], trainedSkills: [] }));
-  check('Эльфийские знания: Природа обучена', r.autoTrained.includes('nature'));
-  check('Эльфийские знания: Оккультизм обучен', r.autoTrained.includes('occultism'));
+  check('Знания эльфов: Природа обучена', r.autoTrained.includes('nature'));
+  check('Знания эльфов: Аркана обучена', r.autoTrained.includes('arcana'));
 }
 
 // ===== Языки =====
@@ -673,6 +673,43 @@ eq('clampLevel: не число → 1', clampLevel('abc'), 1);
 {
   const r = computeCharacter(baseInput({ anc: 'human', trainedSkills: [] }));
   eq('Человек: 2 языка при Интеллекте 10', r.languages.total, 2);
+}
+
+
+// ===== Эльф: данные народа =====
+{
+  const anc = ANCESTRIES.elf;
+  eq('Эльф: ПЗ 6', anc.hp, 6);
+  eq('Эльф: Скорость 30', anc.speed, 30);
+  eq('Эльф: повышения Ловкость/Интеллект/универсальное', (anc.boosts || []).join(','), 'dex,int,any');
+  eq('Эльф: изъян — Выносливость', (anc.flaws || []).join(','), 'con');
+  eq('Эльф: базового доп. языка нет', anc.extraLanguages || 0, 0);
+  check('Эльф: есть описание народа', (anc.description || '').length > 500);
+}
+{
+  const list = (HERITAGES.elf || []);
+  eq('Эльф: 6 родословных', list.length, 6);
+  eq('Эльф: id родословных уникальны', new Set(list.map(h => h.id)).size, list.length);
+  check('Эльф: у каждой родословной есть название и описание', list.every(h => h.name && h.desc));
+}
+{
+  const feats = FEATS.filter(x => x.class === 'ancestry' && x.ancestry === 'elf');
+  eq('Эльф: 20 родовых черт', feats.length, 20);
+  eq('Эльф: id родовых черт уникальны', new Set(feats.map(x => x.id)).size, feats.length);
+  check('Эльф: уровни черт только 1/5/9/13/17', feats.every(x => [1, 5, 9, 13, 17].includes(x.level)));
+  check('Эльф: есть черты каждого уровня', [1, 5, 9, 13, 17].every(lv => feats.some(x => x.level === lv)));
+  const lv = id => (feats.find(x => x.id === id) || {}).level;
+  eq('Эльф: «Месть за союзника» — 13 уровень', lv('avenge-ally'), 13);
+  eq('Эльф: «Путеводная магия» — 17 уровень', lv('magic-rider'), 17);
+  eq('Эльф: «Эльфийская отрешённость» — 1 уровень', lv('elven-aloofness'), 1);
+  eq('Эльф: «Древолаз» — 9 уровень', lv('tree-climber'), 9);
+}
+{
+  const r = computeCharacter(baseInput({ anc: 'elf', bg: 'warrior', feats: ['nimble-elf'], trainedSkills: [] }));
+  eq('Быстроногий эльф: Скорость 35', r.speed, 35);
+  const r2 = computeCharacter(baseInput({ anc: 'elf', bg: 'warrior', feats: ['elven-lore'], trainedSkills: [] }));
+  check('Знания эльфов: Природа обучена', r2.autoTrained.includes('nature'));
+  check('Знания эльфов: Аркана обучена', r2.autoTrained.includes('arcana'));
 }
 
 // ===== Итог =====
