@@ -150,22 +150,26 @@ function hasRevisionConflict(baseRevision, storedDoc) {
 // Инвариант: hpCurrent === null означает «полное здоровье» и всегда
 // следует за максимумом. Конкретное число — явный урон, заданный игроком.
 //
-// normalizeHpCurrent:
-//   1) клампит значение сверху maxHp;
-//   2) если после клампа значение == maxHp, возвращает null (снова «полное»).
-// Так null не материализуется в число при временной просадке максимума
-// (смена класса / буста Con / черты), и текущее HP не «застревает» ниже max.
+// normalizeHpCurrent(hpCurrent, maxHp, prevMaxHp?):
+//   1) клампит снизу к 0 и сверху к maxHp;
+//   2) если cur >= maxHp → null (полное);
+//   3) если передан prevMaxHp и cur >= prevMaxHp → null
+//      (было полным при старом максимуме; иначе при росте max
+//      значение «застревает», например 17/18).
 //
 // Источники изменения maxHp, при которых UI вызывает reset (null):
 //   state.cls, state.level, state.anc, state.bg,
 //   freeBoosts / ancestryFree / class-boost по Con,
 //   choices и feats с hpBonus / hpPerLevel.
-function normalizeHpCurrent(hpCurrent, maxHp) {
+function normalizeHpCurrent(hpCurrent, maxHp, prevMaxHp) {
   if (hpCurrent == null) return null;
   const max = Number(maxHp);
   if (!Number.isFinite(max)) return hpCurrent;
   let cur = Number(hpCurrent);
   if (!Number.isFinite(cur)) return null;
+  if (cur < 0) cur = 0;
+  const prev = prevMaxHp == null ? null : Number(prevMaxHp);
+  if (prev != null && Number.isFinite(prev) && cur >= prev) return null;
   if (cur > max) cur = max;
   if (cur >= max) return null;
   return cur;
