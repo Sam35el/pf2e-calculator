@@ -303,7 +303,14 @@ function renderKeyAbility() {
     <div class="radio-row">${options.map(stat => `
       <label class="radio-inline"><input type="radio" name="class-key" value="${stat}" ${state.classKeyAbility === stat ? 'checked' : ''}> ${esc(STAT_NAMES[stat])}</label>`).join('')}
     </div>`;
-  wrap.querySelectorAll('input[name="class-key"]').forEach(r => { r.onchange = () => { state.classKeyAbility = r.value; refresh(); }; });
+  wrap.querySelectorAll('input[name="class-key"]').forEach(r => {
+    r.onchange = () => {
+      const maxHp = compute().hp;
+      state.classKeyAbility = r.value;
+      if (compute().hp !== maxHp) resetHpToFull();
+      refresh();
+    };
+  });
 }
 
 function renderBgBoostChoice() {
@@ -316,7 +323,13 @@ function renderBgBoostChoice() {
       <label class="radio-inline"><input type="radio" name="bg-boost" value="${stat}" ${state.bgBoostChoice === stat ? 'checked' : ''}> ${esc(STAT_NAMES[stat])}</label>`).join('')}
     </div>`;
   wrap.querySelectorAll('input[name="bg-boost"]').forEach(r => {
-    r.onchange = () => { state.bgBoostChoice = r.value; if (state.bgFree === r.value) state.bgFree = null; refresh(); };
+    r.onchange = () => {
+      const maxHp = compute().hp;
+      state.bgBoostChoice = r.value;
+      if (state.bgFree === r.value) state.bgFree = null;
+      if (compute().hp !== maxHp) resetHpToFull();
+      refresh();
+    };
   });
 }
 
@@ -391,8 +404,8 @@ function renderAbilityCards() {
       row.innerHTML = `<span>${pool.label}${pool.active ? ' ✓' : ''}</span>
         <span class="pool-btns"><button type="button" class="pool-btn plus" ${pool.active || pool.plusDisabled ? 'disabled' : ''}>+</button>
         <button type="button" class="pool-btn minus" ${pool.active ? '' : 'disabled'}>−</button></span>`;
-      row.querySelector('.plus').onclick = () => { pool.toggle(true); refresh(); };
-      row.querySelector('.minus').onclick = () => { pool.toggle(false); refresh(); };
+      row.querySelector('.plus').onclick = () => { pool.toggle(true); if (id === 'con') resetHpToFull(); refresh(); };
+      row.querySelector('.minus').onclick = () => { pool.toggle(false); if (id === 'con') resetHpToFull(); refresh(); };
       card.appendChild(row);
     });
     wrap.appendChild(card);
@@ -417,7 +430,12 @@ function renderChoices() {
       btn.type = 'button';
       btn.className = 'choice-card' + (state.choices[ch.id] === o.id ? ' selected' : '');
       btn.innerHTML = `<span class="choice-name">${esc(o.name)}</span>` + (o.desc ? `<span class="choice-desc">${esc(o.desc)}</span>` : '');
-      btn.onclick = () => { state.choices[ch.id] = o.id; refresh(); };
+      btn.onclick = () => {
+        const maxHp = compute().hp;
+        state.choices[ch.id] = o.id;
+        if (compute().hp !== maxHp) resetHpToFull();
+        refresh();
+      };
       row.appendChild(btn);
     });
     block.appendChild(row);
@@ -463,8 +481,10 @@ function featPickCard(f, type, checked, disabled) {
         : (f.effects ? '' : '<span class="fp-note">Эффект не рассчитывается автоматически и учитывается как запись.</span>')}
     </span>`;
   label.querySelector('input').onchange = (e) => {
+    const maxHp = compute().hp;
     if (e.target.checked) state.feats.push(f.id);
     else state.feats = state.feats.filter(id => id !== f.id);
+    if (compute().hp !== maxHp) resetHpToFull();
     refresh();
   };
   return label;
@@ -665,11 +685,12 @@ function renderAbout() {
 function renderDefense() {
   const r = compute();
   const maxHp = r.hp;
-  // Во время создания персонажа урон невозможен: пока текущее HP не задано
-  // вручную (null), оно равно максимуму и следует за пересчётом выборов
-  // (класс, уровень, черты, Телосложение). Заданное вручную HP сохраняется,
-  // но не может превышать новый максимум.
-  if (state.hpCurrent != null && state.hpCurrent > maxHp) state.hpCurrent = maxHp;
+  // null означает полные ПЗ и следует за максимумом при изменениях персонажа.
+  // Заданное вручную значение ограничивается новым максимумом.
+  if (state.hpCurrent != null) {
+    if (state.hpCurrent > maxHp) state.hpCurrent = maxHp;
+    if (state.hpCurrent === maxHp) state.hpCurrent = null;
+  }
   const hpCur = state.hpCurrent != null ? state.hpCurrent : maxHp;
 
   if (!guardErrors(r, 'defense-stats')) {
@@ -734,6 +755,10 @@ function editHp() {
       } }
     ]
   });
+}
+
+function resetHpToFull() {
+  state.hpCurrent = null;
 }
 
 function renderArmorBlock(r) {
@@ -1332,10 +1357,20 @@ function collectWizard(final) {
     state.name = v;
   }
   if (s === 'class') {
+    const classChanged = state.cls !== $('wz-cls').value;
+    const level = clampLevel(Math.min($('wz-level').value, characterLevelLimit($('wz-cls').value)));
+    const levelChanged = state.level !== level;
     state.cls = $('wz-cls').value;
-    state.level = clampLevel(Math.min($('wz-level').value, characterLevelLimit(state.cls)));
+    state.level = level;
+    if (classChanged || levelChanged) resetHpToFull();
   }
-  if (s === 'origin') { state.anc = $('wz-anc').value; state.bg = $('wz-bg').value; }
+  if (s === 'origin') {
+    const ancestryChanged = state.anc !== $('wz-anc').value;
+    const backgroundChanged = state.bg !== $('wz-bg').value;
+    state.anc = $('wz-anc').value;
+    state.bg = $('wz-bg').value;
+    if (ancestryChanged || backgroundChanged) resetHpToFull();
+  }
   if (s === 'extra') state.notes = ($('wz-notes').value || '');
   saveStore();
   return true;
@@ -1831,9 +1866,16 @@ function init() {
   if (!storeHadErrors) saveStore();
 
   $('build-name').addEventListener('input', (e) => { state.name = e.target.value; renderTopbar(); saveStore(); });
-  $('build-level').addEventListener('change', (e) => { state.level = clampLevel(Math.min(e.target.value, characterLevelLimit(state.cls))); e.target.value = state.level; refresh(); });
+  $('build-level').addEventListener('change', (e) => {
+    const level = clampLevel(Math.min(e.target.value, characterLevelLimit(state.cls)));
+    if (state.level !== level) resetHpToFull();
+    state.level = level;
+    e.target.value = state.level;
+    refresh();
+  });
   $('build-cls').addEventListener('change', (e) => {
     const before = [...state.feats];
+    resetHpToFull();
     state.cls = e.target.value; state.classKeyAbility = null; state.choices = {}; state.trainedSkills = [];
     // Классы без таблицы прогрессии считаются только на 1 уровне: не даём
     // уровню остаться выше предела нового класса после его смены.
@@ -1843,6 +1885,7 @@ function init() {
     showToast(dropped.length ? `Смена класса: сброшены недоступные черты (${dropped.map(id => (FEATS.find(f => f.id === id) || {}).name).filter(Boolean).join(', ')}).` : 'Смена класса: выбор навыков сброшен.');
   });
   $('build-anc').addEventListener('change', (e) => {
+    resetHpToFull();
     state.anc = e.target.value;
     const n = (BOOST_RULES.ancestryBoosts[state.anc].boosts || []).filter(b => b === 'any').length;
     const kept = Object.keys(state.ancestryFree).filter(k => state.ancestryFree[k]).slice(0, n);
@@ -1852,8 +1895,13 @@ function init() {
     const dropped = before.filter(id => !state.feats.includes(id));
     if (dropped.length) showToast(`Смена народа: сброшены родовые черты: ${dropped.map(id => (FEATS.find(f => f.id === id) || {}).name).filter(Boolean).join(', ')}.`);
   });
-  $('build-bg').addEventListener('change', (e) => { state.bg = e.target.value; state.bgBoostChoice = null; state.bgFree = null; refresh(); });
-  $('alt-ancestry').addEventListener('change', (e) => { state.altAncestry = e.target.checked; refresh(); });
+  $('build-bg').addEventListener('change', (e) => { resetHpToFull(); state.bg = e.target.value; state.bgBoostChoice = null; state.bgFree = null; refresh(); });
+  $('alt-ancestry').addEventListener('change', (e) => {
+    const maxHp = compute().hp;
+    state.altAncestry = e.target.checked;
+    if (compute().hp !== maxHp) resetHpToFull();
+    refresh();
+  });
   $('versatile-heritage').addEventListener('change', (e) => { state.versatileHeritage = e.target.checked; refresh(); });
   $('build-heritage').addEventListener('change', (e) => { state.heritage = e.target.value; refresh(); });
 
