@@ -145,6 +145,39 @@ function hasRevisionConflict(baseRevision, storedDoc) {
 }
 
 // ======================================================
+// Текущие ПЗ: инвариант и нормализация
+// ======================================================
+// Инвариант: hpCurrent === null означает «полное здоровье» и всегда
+// следует за максимумом. Конкретное число — явный урон, заданный игроком.
+//
+// normalizeHpCurrent:
+//   1) клампит значение сверху maxHp;
+//   2) если после клампа значение == maxHp, возвращает null (снова «полное»).
+// Так null не материализуется в число при временной просадке максимума
+// (смена класса / буста Con / черты), и текущее HP не «застревает» ниже max.
+//
+// Источники изменения maxHp, при которых UI вызывает reset (null):
+//   state.cls, state.level, state.anc, state.bg,
+//   freeBoosts / ancestryFree / class-boost по Con,
+//   choices и feats с hpBonus / hpPerLevel.
+function normalizeHpCurrent(hpCurrent, maxHp) {
+  if (hpCurrent == null) return null;
+  const max = Number(maxHp);
+  if (!Number.isFinite(max)) return hpCurrent;
+  let cur = Number(hpCurrent);
+  if (!Number.isFinite(cur)) return null;
+  if (cur > max) cur = max;
+  if (cur >= max) return null;
+  return cur;
+}
+
+// Отображаемое текущее HP: null → максимум, иначе зафиксированное значение.
+function displayHpCurrent(hpCurrent, maxHp) {
+  const normalized = normalizeHpCurrent(hpCurrent, maxHp);
+  return normalized != null ? normalized : maxHp;
+}
+
+// ======================================================
 // Разбор хранилища cc_characters_v1
 // ======================================================
 // Принимает содержимое localStorage (объект id → документ).
